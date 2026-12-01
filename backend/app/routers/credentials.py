@@ -2,6 +2,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from app.db import db
+from app.services import rotation as svc
 from app.services.common import now_iso, row_dict
 
 router = APIRouter(tags=["凭证匣"])
@@ -49,3 +50,23 @@ def issue_cred(body: IssueIn):
             ("凭证", cid, f"有效·v{ver}·{body.ssid}", now_iso()),
         )
         return row_dict(conn.execute("SELECT * FROM credentials WHERE id=?", (cid,)).fetchone())
+
+
+@router.get("/凭证匣/设备/{device_id}/有效计数")
+def device_valid_counts(device_id: int):
+    """两证有效计数分开核：逐行口径 + 有效计数 + 有效凭证 id 列表。"""
+    with db() as conn:
+        d = conn.execute("SELECT id FROM devices WHERE id=?", (device_id,)).fetchone()
+        if not d:
+            raise HTTPException(404, "设备不存在")
+        return svc.valid_counts(conn, device_id)
+
+
+@router.get("/凭证匣/{cred_id}/复核")
+def check_cred(cred_id: int):
+    """按凭证 id 再读：旧证还能不能算有效连网依据，读侧独立可复核。"""
+    try:
+        with db() as conn:
+            return svc.check_cred(conn, cred_id)
+    except LookupError as e:
+        raise HTTPException(404, str(e)) from e

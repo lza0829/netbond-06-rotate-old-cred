@@ -117,12 +117,42 @@ button.ghost {
 button.warn {
   background: var(--coral);
 }
+button:disabled {
+  background: rgba(22, 48, 60, 0.22);
+  color: rgba(255, 255, 255, 0.85);
+  border-color: transparent;
+  cursor: not-allowed;
+}
+button.ghost.on {
+  background: rgba(0, 168, 154, 0.18);
+  border-color: var(--teal);
+}
 .err {
   color: var(--coral);
   font-family: var(--mono);
   font-size: 0.85rem;
   margin: 0.35rem 0 0.6rem;
 }
+.ok {
+  color: var(--teal-deep);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  margin: 0.35rem 0 0.6rem;
+}
+.warn {
+  color: #9a6a00;
+  background: rgba(240, 180, 60, 0.16);
+  border: 1px solid rgba(240, 180, 60, 0.5);
+  border-radius: 10px;
+  padding: 0.45rem 0.65rem;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  margin: 0.35rem 0 0.6rem;
+}
+.bad { color: var(--coral); }
+.dim { color: var(--muted); }
+.pill.warn { background: rgba(240, 180, 60, 0.18); color: #9a6a00; }
+tr.row-rotate { background: rgba(0, 168, 154, 0.07); }
 table {
   width: 100%;
   border-collapse: collapse;

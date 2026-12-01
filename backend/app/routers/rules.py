@@ -1,7 +1,8 @@
 from __future__ import annotations
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 from app.db import db
+from app.services.rotation import POLICIES
 from app.services.common import row_dict
 
 router = APIRouter(tags=["配网规"])
@@ -28,6 +29,9 @@ def set_rules(body: RulesIn):
         contend = body.contend or cur["contend"]
         rollback_default = body.rollback_default or cur["rollback_default"]
         rotate_policy = body.rotate_policy or cur["rotate_policy"]
+        # 站规硬钉：旧证命运只能一种听法，拒绝策略集外的值
+        if rotate_policy not in POLICIES:
+            raise HTTPException(400, f"轮换策略只能是 {'/'.join(POLICIES)}，收到: {rotate_policy}")
         conn.execute(
             "UPDATE join_rules SET window_sec=?, contend=?, rollback_default=?, rotate_policy=? WHERE id=1",
             (window_sec, contend, rollback_default, rotate_policy),

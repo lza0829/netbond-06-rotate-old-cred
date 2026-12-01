@@ -26,6 +26,12 @@ def db():
         conn.close()
 
 
+def _add_column_if_missing(conn: sqlite3.Connection, table: str, column: str, ddl: str) -> None:
+    cols = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()}
+    if column not in cols:
+        conn.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
+
+
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(
         """
@@ -55,6 +61,7 @@ def init_schema(conn: sqlite3.Connection) -> None:
           status TEXT NOT NULL DEFAULT '有效',
           issued_at TEXT NOT NULL,
           revoked_at TEXT,
+          grace_until TEXT,
           FOREIGN KEY(device_id) REFERENCES devices(id),
           FOREIGN KEY(session_id) REFERENCES join_sessions(id)
         );
@@ -69,11 +76,15 @@ def init_schema(conn: sqlite3.Connection) -> None:
         );
         CREATE TABLE IF NOT EXISTS rollback_marks (
           id INTEGER PRIMARY KEY,
-          session_id INTEGER NOT NULL,
+          session_id INTEGER,
+          device_id INTEGER,
+          rotate_job_id INTEGER,
           kind TEXT NOT NULL,
           at TEXT NOT NULL,
           note TEXT,
-          FOREIGN KEY(session_id) REFERENCES join_sessions(id)
+          FOREIGN KEY(session_id) REFERENCES join_sessions(id),
+          FOREIGN KEY(device_id) REFERENCES devices(id),
+          FOREIGN KEY(rotate_job_id) REFERENCES rotate_jobs(id)
         );
         CREATE TABLE IF NOT EXISTS online_lamps (
           id INTEGER PRIMARY KEY,
@@ -90,6 +101,8 @@ def init_schema(conn: sqlite3.Connection) -> None:
           status TEXT NOT NULL DEFAULT '在途',
           at TEXT NOT NULL,
           detail TEXT,
+          grace_minutes INTEGER NOT NULL DEFAULT 60,
+          policy TEXT,
           FOREIGN KEY(device_id) REFERENCES devices(id)
         );
         CREATE TABLE IF NOT EXISTS verify_proj (
@@ -108,3 +121,9 @@ def init_schema(conn: sqlite3.Connection) -> None:
         );
         """
     )
+    # 轻量迁移：旧库补列，不毁既有数据
+    _add_column_if_missing(conn, "credentials", "grace_until", "grace_until TEXT")
+    _add_column_if_missing(conn, "rollback_marks", "device_id", "device_id INTEGER")
+    _add_column_if_missing(conn, "rollback_marks", "rotate_job_id", "rotate_job_id INTEGER")
+    _add_column_if_missing(conn, "rotate_jobs", "grace_minutes", "grace_minutes INTEGER NOT NULL DEFAULT 60")
+    _add_column_if_missing(conn, "rotate_jobs", "policy", "policy TEXT")

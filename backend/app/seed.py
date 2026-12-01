@@ -30,6 +30,20 @@ def seed_if_empty() -> None:
             "INSERT INTO credentials(device_id, session_id, ssid, token_ver, status, issued_at) VALUES (?,?,?,?,?,?)",
             (did, None, "home-edge", 1, "有效", now_iso()),
         )
+        # 第二台已入网在线设备：供另一条策略臂独立验证
+        conn.execute(
+            "INSERT INTO devices(name, serial, join_state, note) VALUES (?,?,?,?)",
+            ("摄像-D4", "NB-1004", "已入网", "宽限臂备用"),
+        )
+        did2 = conn.execute("SELECT id FROM devices WHERE serial='NB-1004'").fetchone()["id"]
+        conn.execute(
+            "INSERT INTO online_lamps(device_id, lamp, updated_at) VALUES (?,?,?)",
+            (did2, "亮", now_iso()),
+        )
+        conn.execute(
+            "INSERT INTO credentials(device_id, session_id, ssid, token_ver, status, issued_at) VALUES (?,?,?,?,?,?)",
+            (did2, None, "home-edge", 1, "有效", now_iso()),
+        )
         conn.execute(
             "INSERT INTO join_rules(id, window_sec, contend, rollback_default, rotate_policy) VALUES (1,120,'互斥拒开','收回凭证','旧证即废')"
         )
